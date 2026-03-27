@@ -1,0 +1,161 @@
+---
+title: "BootcampExam2"
+author: "Liz Kriz"
+date: "2026-03-17"
+output: pdf_document
+---
+**Question 1**Show off your text-handling skills (and your strategic problem-solving abilities) 
+by re-formatting this dataframe…
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+library(ggplot2)
+library(gapminder)
+library(readr)
+library(stringr)
+library(lubridate)
+```
+
+```{r, echo = FALSE}
+df <- data.frame(first_name = c('Leonardo', 'Adam', 'Matt'),
+                 last_name = c('Dicaprio', 'Sandler', 'Damon'),
+                 bday = c('1974-11-11', '1966/9/9', '70-10-08'))
+#names->celebrity
+firsts<- df$first_name
+FI<-substr(firsts, 1, 1)
+FI<-paste0(FI, '.')
+last<-df$last_name
+celebrity<- paste(FI,last)
+df<-df %>% mutate(celebrity=celebrity)
+  
+#bday  
+bd<-df$bday
+bd<-gsub("-","/",bd)
+bd<-bd %>% as_date
+test<-bd %>% as.character 
+#mdy(test)
+p_d<-ymd(bd)
+bd<-(f_d<-format(p_d, "%m/%d/%Y"))
+df$bday<- bd
+
+#clean up
+df$first_name<-NULL
+df$last_name<-NULL
+df<-df %>% relocate(celebrity) 
+###########################################################################fin.#
+df
+```
+
+**Question 2**
+Use the results of our class survey to generate a table and a plot. Choose outputs that require you to use your clever text-cleaning skills to clean/modify the survey results before tabulating or plotting. 
+```{r, echo=FALSE, warning=FALSE}
+library(dplyr)
+library(ggplot2)
+library(gapminder)
+library(readr)
+library(stringr)
+library(lubridate)
+library(gsheet)
+library(tidyr)
+url<-'https://docs.google.com/spreadsheets/d/1P7a20daNtfTHP09nVFNAKm6ia_1l1XKKJ_5WZlSVTpA/edit?usp=sharing'
+og<-gsheet::gsheet2tbl(url)
+
+Ezell<-c('Eric', 'Ezell', 'Eric Ezell')
+
+df<-og %>% select('Who knows more Hamilton lyrics: Lily Thompson or Eric Ezell?')
+
+df<-df %>%
+  mutate(`Who knows more Hamilton lyrics: Lily Thompson or Eric Ezell?` =
+           case_when(
+             grepl("declan", tolower(trimws(`Who knows more Hamilton lyrics: Lily Thompson or Eric Ezell?`))) ~ "Declan",
+             grepl("ezell", tolower(trimws(`Who knows more Hamilton lyrics: Lily Thompson or Eric Ezell?`))) ~ "Ezell",
+             grepl("lily|thompson", tolower(trimws(`Who knows more Hamilton lyrics: Lily Thompson or Eric Ezell?`))) ~ "Thompson",
+             TRUE ~ NA_character_
+           ))
+
+
+
+ggplot(df, aes(x = `Who knows more Hamilton lyrics: Lily Thompson or Eric Ezell?`)) +
+  geom_bar() + labs(title = "Who Knows More Hamilton Lyrics?",
+    x = "Predicted Victor",y = "Votes")
+```
+**Question 3**
+ -  Create a dow (day of week) column. 
+ 
+ -  Create a date (without time) column. 
+ 
+- How many coughs happened each day? 
+
+- Create a chart of coughs for each day. 
+
+- Get the number of coughs by date-hour. 
+
+- Create an hour column. 
+
+- Use the hour column to create a night_day column indicating whether the cough was occurring at night or day. Assume night begins at 7pm and ends at 7am. 
+
+- Make a plot to answer whether this child coughed more at night or day. 
+
+```{r, echo=FALSE, warning=FALSE, message= FALSE}
+library(dplyr)
+library(ggplot2)
+library(gapminder)
+library(readr)
+library(stringr)
+library(lubridate)
+library(gsheet)
+library(tidyr)
+library(tinytable)
+library(plotly)
+coughs <- read_csv('https://raw.githubusercontent.com/databrew/intro-to-data-science/main/data/coughs.csv')
+coughs<-coughs %>% mutate(dow=date_time %>% weekdays)
+
+coughs<-coughs %>% mutate(Date=date_time %>% as_date)
+
+true<- coughs %>% filter(is_cough=='TRUE')
+
+true<-true %>% mutate(hour=date_time %>% round_date(unit='hour'))
+true<-true %>% mutate(hour=substr(hour, start=11, stop=19))
+
+true$hour_num <- as.numeric(sapply(strsplit(as.character(true$hour), ":"), `[`, 1))
+
+true$night_day <- ifelse(true$hour_num >= 19 | true$hour_num < 7, "night", "day")
+
+
+ggplot(true %>% filter(!is.na(night_day)), aes(x = night_day)) +
+  geom_bar()+labs(title="Coughs during the night vs day",x='Time', y='Coughs')
+
+ggplot(true, aes(x=Date))+geom_bar() +labs(title = "Coughs each day", y='Coughs')+theme_light()
+
+ggplot(true, aes(x=hour))+geom_bar() +labs(title = "Coughs each hour", y='Coughs', x='Hour')+theme_light()+plotly()
+
+```
+
+**Question 4**
+Use the results of our class survey to generate a table and a plot. Choose outputs that require you to use your clever date/time-cleaning skills to clean/modify the survey results before tabulating or plotting. 
+```{r, echo = FALSE, warning=FALSE, message= FALSE}
+library(dplyr)
+library(ggplot2)
+library(gapminder)
+library(readr)
+library(stringr)
+library(lubridate)
+library(gsheet)
+library(tidyr)
+library(tidyverse)
+
+url<-'https://docs.google.com/spreadsheets/d/1P7a20daNtfTHP09nVFNAKm6ia_1l1XKKJ_5WZlSVTpA/edit?usp=sharing'
+df<-gsheet::gsheet2tbl(url)
+                  
+df <- df %>% 
+  mutate(Timestamp = mdy_hms(Timestamp), 
+    hour = round_date(Timestamp, unit = 'hour')) 
+df<-df %>% mutate(hour=substr(hour, start=11, stop=19))
+                  
+ggplot(df, aes(x=hour))+geom_bar()+labs(title="Time of Day for Submissions",
+                                        x="Time of Day", y="Submissions")
+
+```
+
+
+
